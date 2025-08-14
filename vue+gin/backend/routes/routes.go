@@ -1,0 +1,61 @@
+package routes
+
+import (
+	"task-tracker-backend/handlers"
+	"task-tracker-backend/middleware"
+
+	"github.com/gin-gonic/gin"
+)
+
+func SetupRoutes(r *gin.Engine) {
+	// Health check endpoint
+	r.GET("/health", handlers.HealthCheck)
+
+	// API v1 group
+	v1 := r.Group("/api/v1")
+	{
+		// Auth routes (no authentication required)
+		auth := v1.Group("/auth")
+		{
+			auth.POST("/register", handlers.Register)
+			auth.POST("/login", handlers.Login)
+			auth.POST("/refresh", handlers.RefreshToken)
+		}
+
+		// Protected routes (authentication required)
+		protected := v1.Group("/")
+		protected.Use(middleware.AuthMiddleware())
+		{
+			// User routes
+			users := protected.Group("/users")
+			{
+				users.GET("/profile", handlers.GetProfile)
+				users.PUT("/profile", handlers.UpdateProfile)
+				users.GET("/", handlers.GetUsers)
+				users.GET("/:id", handlers.GetUser)
+			}
+
+			// Project routes
+			projects := protected.Group("/projects")
+			{
+				projects.GET("/", handlers.GetProjects)
+				projects.POST("/", handlers.CreateProject)
+				projects.GET("/:id", handlers.GetProject)
+				projects.PUT("/:id", handlers.UpdateProject)
+				projects.DELETE("/:id", handlers.DeleteProject)
+				projects.GET("/:id/tasks", handlers.GetProjectTasks)
+			}
+
+			// Task routes
+			tasks := protected.Group("/tasks")
+			{
+				tasks.GET("/", handlers.GetTasks)
+				tasks.POST("/", handlers.CreateTask)
+				tasks.GET("/:id", handlers.GetTask)
+				tasks.PUT("/:id", handlers.UpdateTask)
+				tasks.DELETE("/:id", handlers.DeleteTask)
+				tasks.PATCH("/:id/status", handlers.UpdateTaskStatus)
+			}
+		}
+	}
+}

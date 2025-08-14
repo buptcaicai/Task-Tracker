@@ -1,0 +1,8 @@
+---
+description:   UI styles
+globs: ["**/*.vue"]
+alwaysApply: true
+---
+- use vuetify 3 to build.
+- use light blue as the theme color.
+

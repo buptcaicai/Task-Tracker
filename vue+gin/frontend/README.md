@@ -1,0 +1,1 @@
+Frontend is built with `vuetify + vue-route`.
