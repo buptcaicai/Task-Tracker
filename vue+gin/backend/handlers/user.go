@@ -10,33 +10,20 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type UpdateProfileRequest struct {
-	FirstName string `json:"first_name"`
-	LastName  string `json:"last_name"`
+type UpdateUserRequest struct {
+	Username string   `json:"username"`
+	Roles    []string `json:"roles"`
 }
 
-func GetProfile(c *gin.Context) {
-	userID := c.GetUint("user_id")
-
-	var user models.User
-	if err := config.DB.First(&user, userID).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+func UpdateUser(c *gin.Context) {
+	userId := c.Param("id")
+	userID, err := strconv.ParseUint(userId, 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"user": gin.H{
-			"id":         user.ID,
-			"username":   user.Username,
-			"roles":      user.Roles,
-			"created_at": user.CreatedAt,
-		},
-	})
-}
-
-func UpdateProfile(c *gin.Context) {
-	userID := c.GetUint("user_id")
-	var req UpdateProfileRequest
+	var req UpdateUserRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -49,7 +36,8 @@ func UpdateProfile(c *gin.Context) {
 		return
 	}
 
-	// Update fields
+	user.Username = req.Username
+	user.Roles = req.Roles
 
 	if err := config.DB.Save(&user).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update profile"})
@@ -108,4 +96,20 @@ func GetUser(c *gin.Context) {
 			"created_at": user.CreatedAt,
 		},
 	})
+}
+
+func DeleteUser(c *gin.Context) {
+	id := c.Param("id")
+	userID, err := strconv.ParseUint(id, 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+		return
+	}
+
+	if err := config.DB.Delete(&models.User{}, userID).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete user"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "User deleted successfully"})
 }

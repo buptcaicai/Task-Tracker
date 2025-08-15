@@ -10,6 +10,12 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
+type UserInfo struct {
+	UserID   uint     `json:"user_id"`
+	Username string   `json:"username"`
+	Roles    []string `json:"roles"`
+}
+
 func AuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
@@ -48,15 +54,49 @@ func AuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		// Set user ID in context
-		userID, ok := claims["user_id"].(float64)
+		// Convert roles from []interface{} to []string
+		rolesInterface := claims["roles"].([]interface{})
+		roles := make([]string, len(rolesInterface))
+		for i, role := range rolesInterface {
+			roles[i] = role.(string)
+		}
+
+		userInfo := UserInfo{
+			UserID:   uint(claims["user_id"].(float64)),
+			Username: claims["username"].(string),
+			Roles:    roles,
+		}
+
+		c.Set("user_info", userInfo)
+		c.Next()
+	}
+}
+
+func RequireRoleMiddleware(role string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		userInfo, ok := GetUserInfo(c)
 		if !ok {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid user ID in token"})
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
 			c.Abort()
 			return
 		}
 
-		c.Set("user_id", uint(userID))
-		c.Next()
+		for _, r := range userInfo.Roles {
+			if r == role {
+				c.Next()
+				return
+			}
+		}
+
+		c.JSON(http.StatusForbidden, gin.H{"error": "Access denied. " + role + " role required"})
+		c.Abort()
 	}
+}
+
+func GetUserInfo(c *gin.Context) (UserInfo, bool) {
+	value, exists := c.Get("user_info")
+	if !exists {
+		return UserInfo{}, false
+	}
+	return value.(UserInfo), true
 }

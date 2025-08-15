@@ -13,7 +13,7 @@
                 <v-text-field v-model="username" :rules="usernameRules" label="Username"
                   prepend-inner-icon="mdi-account" color="light-blue lighten-1" required outlined dense></v-text-field>
                 <v-text-field v-model="password" :rules="passwordRules" label="Password" prepend-inner-icon="mdi-lock"
-                  color="light-blue lighten-1" type="password" required outlined dense></v-text-field>
+                  color="light-blue lighten-1" type="password" required outlined dense autocomplete="off"></v-text-field>
                 <v-btn :disabled="!valid" color="light-blue lighten-1" class="mt-4" block @click="login">
                   Login
                 </v-btn>
@@ -104,7 +104,7 @@ async function login() {
         body: JSON.stringify({ username: username.value, password: password.value })
       })
       const data = await response.json()
-      authService.login(data.user)
+      authService.login(data.user, data.token, data.refreshToken)
       if (!response.ok) {
         throw new Error(response.statusText)
       }
@@ -124,16 +124,23 @@ function resetForm() {
 
 const CountDownRedirect = defineComponent(
   (props) => {
+    const roles = authService.getRoles()!
+    let nextPage
+    if (roles.includes('admin')) {
+      nextPage = '/users'
+    } else {
+      nextPage = '/tasks'
+    }
     const count = ref(3)
     const interval = setInterval(() => {
       count.value--
       if (count.value === 0) {
         clearInterval(interval)
-        router.push('/tasks')
+        router.push(nextPage)
       }
     }, 1000)
     return () => {
-      return h('p', { class: 'text-body-1 mb-4' }, `Redirecting to tasks...in ${count.value} seconds`)
+      return h('p', { class: 'text-body-1 mb-4' }, `Redirecting to ${nextPage}...in ${count.value} seconds`)
     }
   }
 )

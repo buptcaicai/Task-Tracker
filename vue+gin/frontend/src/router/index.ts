@@ -38,6 +38,7 @@ router.beforeEach((to, from, next) => {
     const roles = authService.getRoles();
     if (!roles || !(to.meta.requiresRoles as string[]).some(role => roles.includes(role))) {
         next("/login");
+        return;
     }
   }
   next();

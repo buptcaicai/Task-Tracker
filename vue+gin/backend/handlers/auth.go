@@ -46,7 +46,7 @@ func Register(c *gin.Context) {
 	user := models.User{
 		Username: req.Username,
 		Password: hashedPassword,
-		Roles:    []string{"user"},
+		Roles:    req.Roles,
 	}
 
 	if err := config.DB.Create(&user).Error; err != nil {

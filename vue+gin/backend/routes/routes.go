@@ -28,15 +28,17 @@ func SetupRoutes(r *gin.Engine) {
 		{
 			// User routes
 			users := protected.Group("/users")
+			users.Use(middleware.RequireRoleMiddleware("admin"))
 			{
-				users.GET("/profile", handlers.GetProfile)
-				users.PUT("/profile", handlers.UpdateProfile)
 				users.GET("/", handlers.GetUsers)
 				users.GET("/:id", handlers.GetUser)
+				users.PUT("/:id", handlers.UpdateUser)
+				users.DELETE("/:id", handlers.DeleteUser)
 			}
 
 			// Project routes
 			projects := protected.Group("/projects")
+			projects.Use(middleware.RequireRoleMiddleware("user"))
 			{
 				projects.GET("/", handlers.GetProjects)
 				projects.POST("/", handlers.CreateProject)
@@ -48,6 +50,7 @@ func SetupRoutes(r *gin.Engine) {
 
 			// Task routes
 			tasks := protected.Group("/tasks")
+			tasks.Use(middleware.RequireRoleMiddleware("user"))
 			{
 				tasks.GET("/", handlers.GetTasks)
 				tasks.POST("/", handlers.CreateTask)

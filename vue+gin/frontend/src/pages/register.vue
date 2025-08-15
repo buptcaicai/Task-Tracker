@@ -20,7 +20,7 @@
                <v-alert type="error">
                   {{ errorMessage }}
                   <div class="mt-3 text-center">
-                     <v-btn text color="primary" @click="router.go(0)">
+                     <v-btn text color="primary" @click="resetForm">
                         Back to Register
                      </v-btn>
                   </div>
@@ -103,7 +103,6 @@ const userRoles = ref(['user'])
 const valid = ref(false)
 
 const status = ref('initial') // initial, loading, success, error
-const showResult = ref(false)
 const errorMessage = ref('')
 
 const usernameRules = [
@@ -127,6 +126,14 @@ type RegisterResponse = {
    error?: string
 }
 
+function resetForm() {
+   username.value = ''
+   password.value = ''
+   userRoles.value = ['user']
+   valid.value = false
+   status.value = 'initial'
+}
+
 async function register() {
    if (valid.value) {
       try {
@@ -139,7 +146,6 @@ async function register() {
          if (!response.ok) {
             throw new Error(response.statusText)
          }
-         showResult.value = true
          status.value = 'success'
       } catch (error) {
          status.value = 'error'
